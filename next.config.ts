@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Incluye el driver de PostgreSQL dentro de la compilación (en vez de un enlace
+  // simbólico en .next/node_modules) para que la app de escritorio empaquetada lo encuentre.
+  transpilePackages: ["pg"],
   // Permite abrir el servidor de desarrollo desde el celular en tu red local
   // (http://192.168.x.x:3000). Ajusta si tu red usa otro rango.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "*.trycloudflare.com"],

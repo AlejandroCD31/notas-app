@@ -9,7 +9,10 @@
     "lint": "eslint",
     "dev:red": "next dev -H 0.0.0.0",
     "db:push": "drizzle-kit push",
-    "db:seed": "tsx db/seed.ts"
+    "db:seed": "tsx db/seed.ts",
+    "app": "electron .",
+    "app:build": "next build && electron .",
+    "dist": "next build && electron-builder --win"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
@@ -27,10 +30,56 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^1.0.0-rc.6",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "description": "App de notas con Next.js, PostgreSQL, geolocalización, PWA y versión de escritorio con Electron",
+  "author": "AlejandroCD31",
+  "main": "electron/main.js",
+  "build": {
+    "appId": "mx.tdm.notasapp",
+    "productName": "Notas App",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": false,
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "next.config.ts",
+      "package.json",
+      {
+        "from": ".next",
+        "to": ".next",
+        "filter": [
+          "**/*",
+          "!cache/**/*",
+          "!dev/**/*",
+          "!trace*"
+        ]
+      },
+      "!node_modules/next/dist/docs/**/*",
+      "!node_modules/@img/**/*",
+      "!node_modules/sharp/**/*",
+      "!node_modules/typescript/**/*",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "public/icon-512x512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Notas App"
+    }
   }
 }
