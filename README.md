@@ -2,7 +2,8 @@
 
 App de notas con **Next.js 16, TypeScript, Tailwind CSS, PostgreSQL (Docker) y Drizzle ORM**.
 Incluye el CRUD completo (listar, ver, crear, editar, borrar y buscar por URL), la **ubicación**
-con la API de geolocalización y la **PWA instalable**.
+con la API de geolocalización, la **PWA instalable** en el celular y una
+**aplicación de escritorio para Windows** hecha con **Electron** (ventana propia, sin navegador).
 
 ## 1. Poner en marcha (Windows 11 + PowerShell)
 
@@ -35,7 +36,46 @@ Abre http://localhost:3000/notas
 Si PowerShell dice que *la ejecución de scripts está deshabilitada*:
 `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
 
-## 2. Qué se resolvió en cada etapa
+## 2. Aplicación de escritorio (Electron)
+
+La app de escritorio abre su **propia ventana de Windows** (sin barra del navegador). Por dentro
+arranca el servidor de Next.js en un puerto local y lo apaga al cerrar la ventana. Usa la misma
+base de datos PostgreSQL, así que lo que crees en la PC se ve en el celular y en el cliente A.
+
+Requisito: Docker Desktop abierto y el contenedor `notas-db` encendido (`docker start notas-db`).
+
+```powershell
+cd C:\dev\notas-app
+npm install          # solo la primera vez (descarga Electron)
+npm run build        # compila la app (cada vez que cambies código)
+npm run app          # abre la ventana de escritorio
+```
+
+### Crear el instalador `.exe`
+
+```powershell
+npm run dist
+```
+
+Genera `dist\Notas App Setup 0.1.0.exe`. Al instalarlo se crea un acceso directo **Notas App** en el
+escritorio y en el menú Inicio. La app instalada no necesita Node.js: solo PostgreSQL encendido.
+Si tu base de datos no está en `localhost:5432`, crea un archivo `.env` junto a `Notas App.exe`
+con la línea `DATABASE_URL=...`.
+
+Windows puede mostrar "Windows protegió su PC" porque el instalador no está firmado:
+clic en **Más información → Ejecutar de todas formas**.
+
+| Archivo | Qué hace |
+|---|---|
+| `electron/main.js` | Proceso principal: arranca `next start`, abre la ventana, permite la geolocalización y abre los enlaces externos en el navegador |
+| `package.json` → `"main"`, scripts `app` y `dist`, sección `"build"` | Configuración de Electron y del instalador (electron-builder) |
+| `next.config.ts` → `transpilePackages: ["pg"]` | Incluye el driver de PostgreSQL en la compilación para que la app empaquetada lo encuentre |
+
+**Ubicación en la PC:** una computadora sin GPS usa la ubicación de Windows
+(*Configuración → Privacidad y seguridad → Ubicación* debe estar activada). Si Windows no da
+coordenadas, la app usa una ubicación **aproximada por IP** y lo indica en pantalla.
+
+## 3. Qué se resolvió en cada etapa
 
 | Etapa | Dónde está |
 |---|---|
@@ -48,6 +88,7 @@ Si PowerShell dice que *la ejecución de scripts está deshabilitada*:
 | 5c Tabla responsive (+ reto 1 `max-w-5xl` y reto 2 columna de acciones) | `components/TablaNotas.tsx` |
 | **5d Reto: búsqueda por URL** (+ contador "N notas") | `components/BuscadorNotas.tsx`, `obtenerNotas(busqueda)` en `lib/notas.ts` |
 | **6a Ubicación** | `components/CampoUbicacion.tsx`, columnas `latitud`/`longitud` |
+| **Escritorio (Electron)** | `electron/main.js`, configuración `"build"` en `package.json` |
 | **6b PWA instalable** | `app/manifest.ts`, `public/sw.js`, `components/RegistrarServiceWorker.tsx`, íconos en `public/` |
 
 ### Respuestas a las preguntas de los retos
@@ -74,7 +115,7 @@ Si PowerShell dice que *la ejecución de scripts está deshabilitada*:
   - `cafe` no encuentra `café` porque son caracteres distintos. En PostgreSQL se resolvería con la extensión
     `unaccent` (`CREATE EXTENSION unaccent;` y comparar `unaccent(titulo) ILIKE unaccent('%cafe%')`).
 
-## 3. Probar en el celular (ubicación + PWA)
+## 4. Probar en el celular (ubicación + PWA)
 
 La geolocalización y la instalación de una PWA **solo funcionan en HTTPS** (o en `localhost`).
 Desde el celular, `http://192.168.x.x:3000` no basta, así que usa un túnel HTTPS gratuito:
@@ -94,7 +135,7 @@ Copia la URL `https://xxxx.trycloudflare.com` que aparece, ábrela en **Chrome d
    En iPhone: Safari → Compartir → *Agregar a inicio*.
 3. Con la app instalada puedes listar, crear, editar, borrar y buscar (CRUD completo).
 
-## 4. Revisar los datos desde el cliente A (red de VMs)
+## 5. Revisar los datos desde el cliente A (red de VMs)
 
 Docker publica PostgreSQL en el puerto 5432 de **todas** las interfaces de tu PC, así que el cliente A
 puede consultarlo si tiene ruta hacia la PC anfitriona.
@@ -118,7 +159,7 @@ puede consultarlo si tiene ruta hacia la PC anfitriona.
 
 Opcional: para ver la app web desde el navegador del cliente A, arranca con `npm run dev:red` y abre `http://<IP-anfitriona>:3000`.
 
-## 5. Scripts
+## 6. Scripts
 
 | Comando | Qué hace |
 |---|---|
@@ -127,6 +168,8 @@ Opcional: para ver la app web desde el navegador del cliente A, arranca con `npm
 | `npm run build` y `npm start` | Versión de producción (la que conviene para la PWA) |
 | `npm run db:push` | Crea o actualiza la tabla según `db/schema.ts` |
 | `npm run db:seed` | Inserta las 3 notas de ejemplo (ejecútalo una sola vez) |
+| `npm run app` | Abre la aplicación de escritorio (requiere `npm run build` antes) |
+| `npm run dist` | Compila y genera el instalador `.exe` en la carpeta `dist` |
 
 ## Problemas frecuentes
 
