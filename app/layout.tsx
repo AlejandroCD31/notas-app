@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import Link from "next/link";
+import { MenuUsuario } from "@/components/MenuUsuario";
 import { RegistrarServiceWorker } from "@/components/RegistrarServiceWorker";
 import "./globals.css";
 
@@ -41,11 +43,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <div className="mx-auto w-full max-w-5xl">
-          <nav className="flex flex-wrap gap-4 px-4 py-4 md:px-8">
-            <Link href="/">Inicio</Link>
-            <Link href="/about">Acerca de</Link>
-            <Link href="/notas">Notas</Link>
-            <Link href="/contacto">Contacto</Link>
+          <nav className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 md:px-8">
+            <div className="flex flex-wrap gap-4">
+              <Link href="/">Inicio</Link>
+              <Link href="/about">Acerca de</Link>
+              <Link href="/notas">Notas</Link>
+              <Link href="/contacto">Contacto</Link>
+            </div>
+            <Suspense fallback={null}>
+              <MenuUsuario />
+            </Suspense>
           </nav>
           {children}
         </div>

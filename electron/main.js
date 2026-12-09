@@ -1,7 +1,9 @@
 // Aplicación de escritorio de Notas App (Electron).
-// 1) Arranca el servidor de Next.js en segundo plano (next start) en un puerto local.
-// 2) Abre una ventana propia de Windows que muestra la app (sin barra del navegador).
-// 3) Al cerrar la ventana, apaga el servidor.
+// Dos modos:
+//  - En línea: si electron/config.json tiene "urlRemota" (la URL de Vercel), la ventana abre
+//    esa dirección. Todos los usuarios comparten la misma base de datos en la nube (Neon).
+//  - Local: si "urlRemota" está vacía, arranca el servidor de Next.js en la PC (next start)
+//    con la base de datos local, y lo apaga al cerrar la ventana.
 
 const { app, BrowserWindow, dialog, session, shell, Menu } = require("electron");
 const { spawn } = require("node:child_process");
@@ -11,6 +13,15 @@ const net = require("node:net");
 const path = require("node:path");
 
 const RAIZ = path.join(__dirname, ".."); // carpeta del proyecto (o resources/app ya instalada)
+
+function leerConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
+  } catch {
+    return {};
+  }
+}
+const URL_REMOTA = (process.env.NOTAS_URL || leerConfig().urlRemota || "").replace(/\/+$/, "");
 const URL_BD_POR_DEFECTO = "postgresql://postgres:postgres@localhost:5432/notas";
 
 let servidor = null;
@@ -159,6 +170,20 @@ function crearVentana(url) {
     }
   });
 
+  // Sin internet (modo en línea): mensaje claro en vez de una ventana en blanco.
+  ventana.webContents.on("did-fail-load", (_e, _codigo, descripcion, urlFallida, esPrincipal) => {
+    if (!esPrincipal) return;
+    ventana.loadURL(
+      "data:text/html;charset=utf-8," +
+        encodeURIComponent(
+          `<body style="font-family:system-ui;padding:2rem;text-align:center">` +
+            `<h1>Sin conexión</h1><p>No se pudo abrir ${urlFallida}.</p>` +
+            `<p>Revisa tu conexión a internet y vuelve a abrir la app.</p>` +
+            `<p style="color:#888;font-size:12px">${descripcion}</p></body>`,
+        ),
+    );
+  });
+
   ventana.once("ready-to-show", () => ventana.show());
   ventana.on("closed", () => {
     ventana = null;
@@ -176,6 +201,10 @@ function apagarServidor() {
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   try {
+    if (URL_REMOTA) {
+      crearVentana(URL_REMOTA);
+      return;
+    }
     const puerto = await puertoLibre();
     const url = `http://127.0.0.1:${puerto}`;
     arrancarServidor(puerto);

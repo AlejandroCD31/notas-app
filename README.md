@@ -5,6 +5,9 @@ Incluye el CRUD completo (listar, ver, crear, editar, borrar y buscar por URL), 
 con la API de geolocalización, la **PWA instalable** en el celular y una
 **aplicación de escritorio para Windows** hecha con **Electron** (ventana propia, sin navegador).
 
+**Usuarios:** cada persona crea su cuenta (registro / inicio de sesión) y **solo ve sus propias notas**.
+La app está publicada en **Vercel** con la base de datos PostgreSQL en **Neon**.
+
 ## 1. Poner en marcha (Windows 11 + PowerShell)
 
 Requisitos: Node.js LTS, Git y Docker Desktop abierto.
@@ -74,6 +77,34 @@ clic en **Más información → Ejecutar de todas formas**.
 **Ubicación en la PC:** una computadora sin GPS usa la ubicación de Windows
 (*Configuración → Privacidad y seguridad → Ubicación* debe estar activada). Si Windows no da
 coordenadas, la app usa una ubicación **aproximada por IP** y lo indica en pantalla.
+
+## Usuarios y notas privadas
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Tablas `usuarios` y `sesiones` | `db/schema.ts` | Cuentas y sesiones iniciadas. `notas.usuario_id` indica el dueño de cada nota |
+| Contraseñas | `lib/contrasenas.ts` | Se guardan con **scrypt** y sal aleatoria; nunca en texto plano |
+| Sesión | `lib/auth.ts` | Token aleatorio en una cookie **httpOnly**; en la BD solo se guarda su hash SHA-256. Expira en 30 días |
+| Registro / login / salir | `app/auth-actions.ts`, `app/login`, `app/registro`, `components/MenuUsuario.tsx` | Validación con Zod; mismo mensaje si el correo o la contraseña fallan |
+| Protección de rutas | `proxy.ts` | Sin cookie de sesión, `/notas/...` redirige a `/login` |
+| **Aislamiento** | `lib/notas.ts` | **Toda** consulta filtra por `usuario_id` del usuario de la sesión. Abrir `/notas/5` de otro usuario muestra "Nota no encontrada", y editar o borrar una nota ajena no afecta nada |
+
+Usuarios de prueba que crea `npm run db:seed`: `ana@ejemplo.com` y `beto@ejemplo.com`, contraseña `prueba1234`.
+
+## Publicación en Vercel + Neon
+
+1. **Neon** (neon.tech): crea un proyecto y copia la *connection string*.
+2. Crea las tablas en Neon desde PowerShell:
+   ```powershell
+   $env:DATABASE_URL="postgresql://...neon.tech/neondb?sslmode=require"
+   npm run db:push
+   npm run db:seed        # opcional: usuarios de prueba
+   ```
+3. **Vercel** (vercel.com): *Add New → Project* → importa el repositorio `notas-app` de GitHub →
+   en *Environment Variables* agrega `DATABASE_URL` con la misma cadena de Neon → *Deploy*.
+4. Cada `git push` a `main` vuelve a publicar la app automáticamente.
+5. App de escritorio en modo en línea: pon la URL de Vercel en `electron/config.json`
+   (`"urlRemota": "https://...vercel.app"`), luego `npm run dist`.
 
 ## 3. Qué se resolvió en cada etapa
 

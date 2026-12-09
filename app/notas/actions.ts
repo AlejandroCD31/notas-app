@@ -9,6 +9,7 @@ import {
   crearNota,
   obtenerNota,
 } from "@/lib/notas";
+import { requerirUsuario } from "@/lib/auth";
 
 // Coordenada opcional: un campo vacío (o ausente) se guarda como null.
 const coordenada = (min: number, max: number) =>
@@ -62,6 +63,8 @@ export async function crearNotaAction(
   _estado: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
+  // El dueño de la nota sale de la sesión, nunca del formulario.
+  const usuario = await requerirUsuario();
   const resultado = validar(formData);
   if (!resultado.success) {
     // Reto 1 (5a–5b): devolvemos lo que escribió la persona para no perderlo.
@@ -70,7 +73,7 @@ export async function crearNotaAction(
       valores: leerValores(formData),
     };
   }
-  await crearNota(resultado.data);
+  await crearNota(usuario.id, resultado.data);
   revalidatePath("/notas");
   redirect("/notas");
 }
@@ -81,6 +84,7 @@ export async function editarNotaAction(
   _estado: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
+  const usuario = await requerirUsuario();
   const idValido = esquemaId.safeParse(id);
   if (!idValido.success) {
     throw new Error("Id inválido"); // petición manipulada: se lanza
@@ -94,7 +98,8 @@ export async function editarNotaAction(
     };
   }
 
-  const existia = await actualizarNota(idValido.data, resultado.data);
+  // Solo se actualiza si la nota es del usuario de la sesión.
+  const existia = await actualizarNota(usuario.id, idValido.data, resultado.data);
   if (!existia) {
     throw new Error("La nota no existe");
   }
@@ -105,15 +110,16 @@ export async function editarNotaAction(
 }
 
 export async function borrarNotaAction(id: number) {
+  const usuario = await requerirUsuario();
   const idValido = esquemaId.safeParse(id);
   if (!idValido.success) {
     throw new Error("Id inválido");
   }
-  const nota = await obtenerNota(idValido.data);
+  const nota = await obtenerNota(usuario.id, idValido.data);
   if (!nota) {
     throw new Error("La nota no existe");
   }
-  await borrarNota(idValido.data);
+  await borrarNota(usuario.id, idValido.data);
   revalidatePath("/notas");
   // Tras borrar se va a la lista: el detalle ya no existe.
   redirect("/notas");

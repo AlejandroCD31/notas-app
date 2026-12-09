@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { obtenerNotas } from "@/lib/notas";
+import { requerirUsuario } from "@/lib/auth";
 import { TablaNotas } from "@/components/TablaNotas";
 import { BuscadorNotas } from "@/components/BuscadorNotas";
 
@@ -11,9 +12,10 @@ async function ListaNotas({
 }: {
   searchParams: PageProps<"/notas">["searchParams"];
 }) {
+  const usuario = await requerirUsuario();
   const { q } = await searchParams;
   const busqueda = typeof q === "string" ? q.trim() : "";
-  const notas = await obtenerNotas(busqueda);
+  const notas = await obtenerNotas(usuario.id, busqueda);
 
   if (busqueda && notas.length === 0) {
     return (
